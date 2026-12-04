@@ -9,7 +9,7 @@ colonna_cognome = "cognome"
 colonna_nome = "nome"
 
 [sondaggi]
-foglio = "Foglio1"
+foglio = "Sheet1"
 colonna_nome = "Nome"
 colonna_preferenze = "Indica un massimo di 3 persone che vorresti nel tuo gruppo di laboratorio"
 
