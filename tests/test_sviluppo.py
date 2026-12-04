@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from gruppi_lab.lettori import (
 )
 
 _CONFIG = Path(__file__).resolve().parents[1] / "dev" / "config.toml"
+_MODELLO_PROD = _CONFIG.parents[1] / "config.prod.example.toml"
 _DOMANDA = "Indica un massimo di 3 persone che vorresti nel tuo gruppo di laboratorio"
 
 
@@ -150,3 +152,96 @@ def test_verifica_senza_numero_gruppi(progetto):
     assert risultato.exit_code == 0
     assert "Preferenze unidirezionali: 2" in risultato.stdout
     assert "Dimensioni previste" not in risultato.stdout
+
+
+@pytest.fixture
+def ambiente_prod(progetto, monkeypatch):
+    fonti = carica_config("2F")
+    temporanea = progetto.parent
+    worktree = temporanea / "worktree"
+    worktree.mkdir()
+    privato = temporanea / "cartella privata sintetica"
+    privato.mkdir()
+    shutil.copytree(fonti.elenco, privato / "elenchi-studenti")
+    sondaggi = privato / "sondaggi"
+    sondaggi.mkdir()
+    shutil.copyfile(fonti.sondaggio, sondaggi / "2F.xlsx")
+    config = privato / "config.prod.toml"
+    config.write_text(
+        _MODELLO_PROD.read_text(encoding="utf-8").replace(
+            "ETICHETTA ESATTA NEL FOGLIO ELENCO", fonti.etichetta_elenco
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(worktree)
+    return worktree, config
+
+
+@pytest.mark.parametrize("sondaggio_assoluto", [False, True])
+def test_flusso_prod_con_input_sintetici(ambiente_prod, sondaggio_assoluto):
+    worktree, config = ambiente_prod
+    prefisso = ["--env", "prod", "--config", str(config)]
+    if sondaggio_assoluto:
+        sondaggio = config.parent / "sondaggi" / "2F.xlsx"
+        config.write_text(
+            config.read_text(encoding="utf-8").replace(
+                'sondaggio = "sondaggi/2F.xlsx"', f"sondaggio = '{sondaggio}'"
+            ),
+            encoding="utf-8",
+        )
+    runner = CliRunner()
+    classi = runner.invoke(app, ["classi", *prefisso])
+    assert classi.exit_code == 0
+    assert classi.stdout.strip() == "2F"
+    verifica = runner.invoke(app, ["verifica", "2F", "2", *prefisso])
+    assert verifica.exit_code == 0
+    assert "Ambiente: produzione" in verifica.stdout
+    assert "Studenti: 3 | Risposte: 2" in verifica.stdout
+    assert not (config.parent / "risultati").exists()
+    generazione = runner.invoke(
+        app, ["genera", "2F", "2", "--seed", "42", "--salva", *prefisso]
+    )
+    assert generazione.exit_code == 0
+    assert "Entrambi gli ottimi dimostrati" in generazione.stderr
+    assert "ANNA" not in generazione.stderr
+    assert str(config.parent) not in generazione.stderr
+    (cartella,) = (config.parent / "risultati").iterdir()
+    assert (cartella / "gruppi.txt").read_text(encoding="utf-8") == generazione.stdout
+    assert (cartella / "riepilogo.json").is_file()
+    assert list(worktree.iterdir()) == []
+
+
+def test_config_privata_richiede_due_opzioni(ambiente_prod):
+    _, config = ambiente_prod
+    runner = CliRunner()
+    senza_ambiente = runner.invoke(app, ["classi", "--config", str(config)])
+    assert senza_ambiente.exit_code == 1
+    assert "specifica anche --env prod" in senza_ambiente.stderr
+    senza_config = runner.invoke(app, ["classi", "--env", "prod"])
+    assert senza_config.exit_code == 1
+    assert "indica la configurazione privata con --config" in senza_config.stderr
+
+
+def test_prod_rifiuta_config_nel_worktree(ambiente_prod):
+    worktree, _ = ambiente_prod
+    risultato = CliRunner().invoke(
+        app, ["classi", "--env", "prod", "--config", str(worktree / "config.toml")]
+    )
+    assert risultato.exit_code == 1
+    assert "esterni al worktree" in risultato.stderr
+
+
+def test_prod_rifiuta_risultati_nel_worktree(ambiente_prod):
+    worktree, config = ambiente_prod
+    config.write_text(
+        config.read_text(encoding="utf-8").replace(
+            'cartella = "risultati"', 'cartella = "../worktree/risultati"'
+        ),
+        encoding="utf-8",
+    )
+    risultato = CliRunner().invoke(
+        app, ["genera", "2F", "2", "--salva", "--env", "prod", "--config", str(config)]
+    )
+    assert risultato.exit_code == 1
+    assert "esterni al worktree" in risultato.stderr
+    assert list(worktree.iterdir()) == []

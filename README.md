@@ -18,6 +18,21 @@ Il generatore ricrea due elenchi datati e quattro sondaggi nelle sottocartelle `
 
 `dev/config.toml` associa ogni classe alla sua etichetta nell’elenco e al suo sondaggio. Viene scelto l’export più recente dalla data nel nome `export_GGMMAAAA-HHMM.xls`. L’elenco è in formato SpreadsheetML e il sondaggio `.xlsx` segue le intestazioni di Microsoft Forms. Usa soltanto dati sintetici per sviluppo e verifica, come indicato in [AGENTS.md](AGENTS.md).
 
+## Configurazione di produzione
+
+Dal worktree di produzione, copia [config.prod.example.toml](config.prod.example.toml) in una cartella privata esterna a entrambi i worktree. Adatta `[elenco].cartella` e, per ogni classe, l’etichetta esatta dell’elenco e il percorso locale del sondaggio. Imposta `[risultati].cartella` per scegliere dove `--salva` archivia i file. I percorsi relativi partono dalla cartella del TOML privato. Per i percorsi assoluti di Windows usa gli apici singoli nel TOML. I formati e i nomi degli export sono quelli descritti sopra.
+
+Imposta `$configGruppi` al percorso del tuo file privato e poi elenca le classi, controlla il sondaggio e genera i gruppi.
+
+```powershell
+$configGruppi = 'C:\PercorsoPrivato\config.prod.toml'
+uv run --locked --no-dev gruppi classi --env prod --config $configGruppi
+uv run --locked --no-dev gruppi verifica 2F 6 --env prod --config $configGruppi
+uv run --locked --no-dev gruppi genera 2F 6 --env prod --config $configGruppi --salva
+```
+
+L’ambiente predefinito è `dev`. Per accedere alla configurazione privata servono entrambe le opzioni `--env prod` e `--config`. Se ometti `[risultati]`, `--salva` usa una sottocartella `risultati` accanto al TOML. Con `--salva` conservi copie contenenti i nominativi, quindi scegli una cartella privata.
+
 ## Regole di assegnazione
 
 Ogni studente dell’elenco entra in un gruppo, anche in assenza di risposta. Le dimensioni differiscono al massimo di uno. Il confronto dei nominativi normalizza maiuscole, spazi e apostrofi tipografici e conserva gli accenti. Una risposta o scelta con un nome assente o ambiguo viene ignorata e segnalata. Gli omonimi rimangono studenti distinti. Se uno studente ha inviato più risposte, vale l’ultima riga del foglio, anche se vuota. Le auto-preferenze e le ripetizioni nella stessa risposta sono scartate.

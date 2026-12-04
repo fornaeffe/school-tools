@@ -25,15 +25,16 @@ class Risposta:
     riga: int = field(default=0, compare=False)
 
 
-def elenco_piu_recente(cartella: Path) -> Path:
+def elenco_piu_recente(cartella: Path, *, file_sincronizzati: bool = False) -> Path:
     export = []
     for percorso in cartella.iterdir():
         match = _NOME_EXPORT.fullmatch(percorso.name)
-        if (
-            not match
-            or not senza_reindirizzamenti(cartella, percorso)
-            or not percorso.is_file()
-        ):
+        if not match or percorso.is_symlink():
+            continue
+        # I file sincronizzati su Windows possono avere attributi di reparse.
+        if not file_sincronizzati and not senza_reindirizzamenti(cartella, percorso):
+            continue
+        if not percorso.is_file():
             continue
         try:
             data = datetime.strptime(match[1], "%d%m%Y-%H%M")

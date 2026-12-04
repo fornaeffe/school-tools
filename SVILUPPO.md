@@ -15,6 +15,6 @@ Comandi, formati degli input e regole di assegnazione sono in [README.md](README
 - Prova con i due file sintetici originali della 2F. L’esportazione ha prodotto tre gruppi di dimensioni 3, 2 e 2 per i 7 studenti e le 2 risposte del campione.
 - Prova sulle quattro classi sintetiche con 3, 4, 5, 6, 8 e 10 gruppi. In ciascuna delle 24 esecuzioni ogni studente compare una sola volta, le dimensioni differiscono al massimo di uno e i due ottimi sono stati dimostrati.
 
-## Passi successivi della proposta
+## Produzione
 
-La messa in servizio prevede una copia stabile, una configurazione privata e una prova condotta dal docente nel suo ambiente. Il progetto attuale usa solo i percorsi sintetici di `dev/`. L’avvio interattivo e l’integrazione con Teams restano estensioni della versione da terminale. Le liste si possono già copiare in Teams.
+Il caricamento esplicito di una configurazione esterna e l’esportazione nella cartella configurata sono verificati con un ambiente temporaneo sintetico. Le istruzioni per la prova con il worktree stabile e la configurazione privata sono nel [README](README.md#configurazione-di-produzione). L’avvio interattivo e l’integrazione con Teams restano estensioni della versione da terminale.

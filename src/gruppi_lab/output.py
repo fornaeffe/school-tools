@@ -7,7 +7,6 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from gruppi_lab.abbinamento import Abbinamento
-from gruppi_lab.config import senza_reindirizzamenti
 from gruppi_lab.lettori import Studente
 from gruppi_lab.ottimizzatore import Assegnazione
 
@@ -56,6 +55,7 @@ def formatta_gruppi(classe: str, gruppi: list[list[Studente]]) -> str:
 
 
 def salva_risultati(
+    destinazione: Path,
     classe: str,
     elenco: Path,
     gruppi: list[list[Studente]],
@@ -63,11 +63,7 @@ def salva_risultati(
     assegnazione: Assegnazione,
     abbinamento: Abbinamento,
 ) -> Path:
-    progetto = Path.cwd()
-    destinazione = progetto / "dev" / "risultati"
-    if not senza_reindirizzamenti(progetto, destinazione):
-        raise ValueError("Usa la cartella locale dev/risultati/.")
-    destinazione.mkdir(exist_ok=True)
+    destinazione.mkdir(parents=True, exist_ok=True)
     totale = sum(map(len, gruppi))
     ora = datetime.now()
     dati = {
@@ -99,4 +95,4 @@ def salva_risultati(
             json.dumps(dati, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         cartella.rename(finale)
-    return finale.relative_to(progetto)
+    return finale
