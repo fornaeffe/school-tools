@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+/dev/elenchi-studenti/
+/dev/sondaggi/
+/dev/risultati/
+*.xls
+*.xlsx
+*.xlsm
+*.xlsb
+.env
+.env.*
+*.local.toml
+config.prod.toml

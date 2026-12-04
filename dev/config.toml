@@ -1,0 +1,27 @@
+[elenco]
+cartella = "elenchi-studenti/simulazione"
+foglio = "Table1"
+colonna_classe = "classe_desc"
+colonna_cognome = "cognome"
+colonna_nome = "nome"
+
+[sondaggi]
+foglio = "Foglio1"
+colonna_nome = "Nome"
+colonna_preferenze = "Indica un massimo di 3 persone che vorresti nel tuo gruppo di laboratorio"
+
+[classi."2F"]
+etichetta_elenco = "2F SCIENZE APPLICATE"
+sondaggio = "sondaggi/simulazione/2F.xlsx"
+
+[classi."3A"]
+etichetta_elenco = "3A SCIENTIFICO"
+sondaggio = "sondaggi/simulazione/3A.xlsx"
+
+[classi."4B"]
+etichetta_elenco = "4B SCIENTIFICO"
+sondaggio = "sondaggi/simulazione/4B.xlsx"
+
+[classi."5C"]
+etichetta_elenco = "5C SCIENZE APPLICATE"
+sondaggio = "sondaggi/simulazione/5C.xlsx"
