@@ -168,9 +168,9 @@ def ambiente_prod(progetto, monkeypatch):
     shutil.copyfile(fonti.sondaggio, sondaggi / "2F.xlsx")
     config = privato / "config.prod.toml"
     config.write_text(
-        _MODELLO_PROD.read_text(encoding="utf-8").replace(
-            "ETICHETTA ESATTA NEL FOGLIO ELENCO", fonti.etichetta_elenco
-        ),
+        _MODELLO_PROD.read_text(encoding="utf-8")
+        .replace("ETICHETTA ESATTA NEL FOGLIO ELENCO", fonti.etichetta_elenco)
+        .replace('foglio = "Sheet1"', f'foglio = "{fonti.foglio_sondaggio}"'),
         encoding="utf-8",
     )
     monkeypatch.chdir(worktree)
@@ -194,7 +194,7 @@ def test_flusso_prod_con_input_sintetici(ambiente_prod, sondaggio_assoluto):
     assert classi.exit_code == 0
     assert classi.stdout.strip() == "2F"
     verifica = runner.invoke(app, ["verifica", "2F", "2", *prefisso])
-    assert verifica.exit_code == 0
+    assert verifica.exit_code == 0, verifica.stderr
     assert "Ambiente: produzione" in verifica.stdout
     assert "Studenti: 3 | Risposte: 2" in verifica.stdout
     assert not (config.parent / "risultati").exists()
@@ -245,3 +245,91 @@ def test_prod_rifiuta_risultati_nel_worktree(ambiente_prod):
     assert risultato.exit_code == 1
     assert "esterni al worktree" in risultato.stderr
     assert list(worktree.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("caso", "frammenti"),
+    [
+        ("config_assente", ("configurazione TOML", "FileNotFoundError", "errno=")),
+        (
+            "cartella_assente",
+            ("Ricerca dell’elenco", "[elenco].cartella", "FileNotFoundError"),
+        ),
+        ("cartella_file", ("Ricerca dell’elenco", "NotADirectoryError")),
+        ("nessun_export", ("Ricerca dell’elenco", "export_GGMMAAAA-HHMM.xls")),
+        (
+            "elenco_xml",
+            ("Lettura dell’elenco", "ParseError", "riga 2", "colonna", "SpreadsheetML"),
+        ),
+        ("sondaggio_assente", ("[classi.2F].sondaggio", "FileNotFoundError")),
+        ("sondaggio_zip", ("[classi.2F].sondaggio", "BadZipFile", ".xlsx")),
+        (
+            "sondaggio_formato",
+            ("[classi.2F].sondaggio", "InvalidFileException", ".xlsx"),
+        ),
+    ],
+)
+def test_diagnostica_lettura(progetto, caso, frammenti):
+    fonti = carica_config("2F")
+    if caso == "config_assente":
+        (progetto / "config.toml").unlink()
+    elif caso in {"cartella_assente", "cartella_file", "nessun_export"}:
+        for file in fonti.elenco.iterdir():
+            file.unlink()
+        if caso != "nessun_export":
+            fonti.elenco.rmdir()
+        if caso == "cartella_file":
+            fonti.elenco.write_text("sintetico", encoding="utf-8")
+    elif caso == "elenco_xml":
+        elenco_piu_recente(fonti.elenco).write_text(
+            "<Workbook>\n</Diverso>", encoding="utf-8"
+        )
+    elif caso == "sondaggio_assente":
+        fonti.sondaggio.unlink()
+    elif caso == "sondaggio_zip":
+        fonti.sondaggio.write_text("contenuto sintetico riservato", encoding="utf-8")
+    elif caso == "sondaggio_formato":
+        config = progetto / "config.toml"
+        config.write_text(
+            config.read_text(encoding="utf-8").replace("2F.xlsx", "2F.xls"),
+            encoding="utf-8",
+        )
+    risultato = CliRunner().invoke(app, ["verifica", "2F"])
+    assert risultato.exit_code == 1
+    for frammento in frammenti:
+        assert frammento in risultato.stderr
+    assert risultato.stdout == ""
+    assert "Traceback" not in risultato.stderr
+    assert str(progetto.parent) not in risultato.stderr
+    assert "contenuto sintetico riservato" not in risultato.stderr
+
+
+@pytest.mark.parametrize("comando", [["verifica", "2F"], ["genera", "2F", "2"]])
+def test_diagnostica_accesso_negato(progetto, monkeypatch, comando):
+    from gruppi_lab import cli
+
+    def accesso_negato(fonti):
+        raise PermissionError(13, "dettaglio privato", "percorso privato")
+
+    monkeypatch.setattr(cli, "leggi_sondaggio", accesso_negato)
+    risultato = CliRunner().invoke(app, comando)
+    assert risultato.exit_code == 1
+    assert "[classi.2F].sondaggio" in risultato.stderr
+    assert "PermissionError (errno=13)" in risultato.stderr
+    assert "accesso negato" in risultato.stderr
+    assert "privato" not in risultato.stderr
+    assert risultato.stdout == ""
+
+
+def test_diagnostica_scrittura(progetto, monkeypatch):
+    from gruppi_lab import cli
+
+    def scrittura_negata(*args):
+        raise PermissionError(13, "dettaglio privato", "percorso privato")
+
+    monkeypatch.setattr(cli, "salva_risultati", scrittura_negata)
+    risultato = CliRunner().invoke(app, ["genera", "2F", "2", "--salva"])
+    assert risultato.exit_code == 1
+    assert "[risultati].cartella" in risultato.stderr
+    assert "PermissionError (errno=13)" in risultato.stderr
+    assert "privato" not in risultato.stderr

@@ -18,6 +18,8 @@ Il generatore ricrea due elenchi datati e quattro sondaggi nelle sottocartelle `
 
 `dev/config.toml` associa ogni classe alla sua etichetta nell’elenco e al suo sondaggio. Viene scelto l’export più recente dalla data nel nome `export_GGMMAAAA-HHMM.xls`. L’elenco è in formato SpreadsheetML e il sondaggio `.xlsx` segue le intestazioni di Microsoft Forms. Usa soltanto dati sintetici per sviluppo e verifica, come indicato in [AGENTS.md](AGENTS.md).
 
+Gli errori di lettura indicano l’operazione fallita e la sezione del config da controllare. Gli errori di accesso riportano il tipo e i codici di sistema disponibili (`errno`, `winerror`); gli errori XML riportano riga e colonna. Un elenco `.xls` deve contenere XML SpreadsheetML, mentre il sondaggio deve essere un vero `.xlsx`: poterli aprire in Excel non garantisce il formato richiesto. I messaggi di accesso e formato non includono percorsi privati o contenuti delle celle.
+
 ## Configurazione di produzione
 
 Dal worktree di produzione, copia [config.prod.example.toml](config.prod.example.toml) in una cartella privata esterna a entrambi i worktree. Adatta `[elenco].cartella` e, per ogni classe, l’etichetta esatta dell’elenco e il percorso locale del sondaggio. Imposta `[risultati].cartella` per scegliere dove `--salva` archivia i file. I percorsi relativi partono dalla cartella del TOML privato. Per i percorsi assoluti di Windows usa gli apici singoli nel TOML. I formati e i nomi degli export sono quelli descritti sopra.

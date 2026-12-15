@@ -4,6 +4,8 @@ from enum import StrEnum
 from pathlib import Path
 from stat import FILE_ATTRIBUTE_REPARSE_POINT, S_ISLNK
 
+from gruppi_lab.errori import contesto_file
+
 
 class Ambiente(StrEnum):
     DEV = "dev"
@@ -73,13 +75,11 @@ def _leggi_config(ambiente: Ambiente, file_config: Path | None) -> tuple[Path, d
         percorso = progetto / "dev" / "config.toml"
         if not senza_reindirizzamenti(progetto, percorso):
             raise ValueError("Usa il file di configurazione locale dev/config.toml.")
-    try:
-        with percorso.open("rb") as file:
-            config = tomllib.load(file)
-    except OSError as errore:
-        raise ValueError(
-            "Il file di configurazione è assente o illeggibile."
-        ) from errore
+    with (
+        contesto_file("Lettura della configurazione TOML"),
+        percorso.open("rb") as file,
+    ):
+        config = tomllib.load(file)
     if not isinstance(config.get("classi"), dict):
         raise TypeError(
             "Nel file TOML serve una sezione [classi] con le classi configurate."

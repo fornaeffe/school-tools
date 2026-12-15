@@ -14,6 +14,7 @@ from gruppi_lab.config import (
     classi_configurate,
     senza_reindirizzamenti,
 )
+from gruppi_lab.errori import contesto_file, descrivi_errore
 from gruppi_lab.lettori import elenco_piu_recente, leggi_elenco, leggi_sondaggio
 from gruppi_lab.ottimizzatore import assegna_gruppi, dimensioni_gruppi
 from gruppi_lab.output import (
@@ -48,10 +49,7 @@ def _errori_cli():
         )
         raise typer.Exit(1) from errore
     except (OSError, ParseError, BadZipFile, InvalidFileException) as errore:
-        typer.echo(
-            "Errore: controlla che l’elenco e il sondaggio esistano e siano leggibili.",
-            err=True,
-        )
+        typer.echo(f"Errore: {descrivi_errore(errore)}", err=True)
         raise typer.Exit(1) from errore
 
 
@@ -64,14 +62,20 @@ def _prepara(
     err: bool = False,
 ):
     fonti = carica_config(classe, ambiente=ambiente, file_config=configurazione)
-    elenco = elenco_piu_recente(
-        fonti.elenco, file_sincronizzati=ambiente == Ambiente.PROD
-    )
-    studenti = leggi_elenco(elenco, fonti)
+    with contesto_file("Ricerca dell’elenco più recente ([elenco].cartella)"):
+        elenco = elenco_piu_recente(
+            fonti.elenco, file_sincronizzati=ambiente == Ambiente.PROD
+        )
+    with contesto_file(
+        "Lettura dell’elenco selezionato ([elenco]; atteso SpreadsheetML XML, "
+        "l’estensione .xls da sola non basta)"
+    ):
+        studenti = leggi_elenco(elenco, fonti)
     dimensioni = dimensioni_gruppi(
         len(studenti), 1 if quanti_gruppi is None else quanti_gruppi
     )
-    risposte = leggi_sondaggio(fonti)
+    with contesto_file(f"Lettura del sondaggio ([classi.{classe}].sondaggio)"):
+        risposte = leggi_sondaggio(fonti)
     abbinamento = abbina(studenti, risposte)
     if ambiente == Ambiente.PROD:
         typer.echo("Ambiente: produzione", err=err)
@@ -189,7 +193,8 @@ def genera(
                 )
             except OSError as errore:
                 typer.echo(
-                    "Errore: impossibile scrivere nella cartella dei risultati.",
+                    "Errore: scrittura nella cartella dei risultati "
+                    f"([risultati].cartella): {descrivi_errore(errore)}",
                     err=True,
                 )
                 raise typer.Exit(1) from errore
