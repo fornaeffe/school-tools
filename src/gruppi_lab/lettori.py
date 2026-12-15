@@ -110,7 +110,7 @@ def leggi_sondaggio(fonti: FontiClasse) -> list[Risposta]:
             )
             if not rispondente and not scelte:
                 continue
-            if not rispondente or len(scelte) > 3:
+            if not rispondente:
                 raise ValueError(
                     f"Risposta non valida alla riga {numero} del sondaggio."
                 )

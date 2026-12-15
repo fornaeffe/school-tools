@@ -13,6 +13,8 @@ colonna_preferenze = "Indica un massimo di 3 persone che vorresti nel tuo gruppo
 [classi."2F"]
 etichetta_elenco = "2F SCIENZE APPLICATE"
 sondaggio = "sondaggi/simulazione/2F.xlsx"
+# Facoltativo: sostituisce il valore comune in [sondaggi] per questa classe.
+# colonna_preferenze = "Con chi vorresti lavorare?"
 
 [classi."3A"]
 etichetta_elenco = "3A SCIENTIFICO"

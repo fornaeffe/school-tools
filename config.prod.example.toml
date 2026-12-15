@@ -19,5 +19,7 @@ cartella = "risultati"
 [classi."2F"]
 etichetta_elenco = "ETICHETTA ESATTA NEL FOGLIO ELENCO"
 sondaggio = "sondaggi/2F.xlsx"
+# Facoltativo: sostituisce il valore comune in [sondaggi] per questa classe.
+# colonna_preferenze = "Con chi vorresti lavorare?"
 # Per un percorso assoluto di Windows usa gli apici singoli.
 # sondaggio = 'C:\Percorso\Sondaggi\2F.xlsx'

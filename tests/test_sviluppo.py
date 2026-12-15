@@ -7,10 +7,12 @@ from openpyxl import Workbook
 from ortools.sat.python import cp_model
 from typer.testing import CliRunner
 
+from gruppi_lab.abbinamento import Preferenze, abbina
 from gruppi_lab.cli import app, app_verifica
 from gruppi_lab.config import carica_config
 from gruppi_lab.lettori import (
     Risposta,
+    Studente,
     elenco_piu_recente,
     leggi_elenco,
     leggi_sondaggio,
@@ -96,6 +98,59 @@ def test_verifica_gruppi(progetto):
     assert risultato.exit_code == 0
     assert "Studenti: 3 | Risposte: 2" in risultato.output
     assert "Dimensioni previste: 2, 1" in risultato.output
+
+
+@pytest.mark.parametrize("ambiente", ["dev", "prod"])
+@pytest.mark.parametrize("con_predefinito", [False, True])
+def test_colonna_preferenze_per_classe(request, ambiente, con_predefinito):
+    if ambiente == "prod":
+        _, config = request.getfixturevalue("ambiente_prod")
+        opzioni = {"ambiente": "prod", "file_config": config}
+    else:
+        config = request.getfixturevalue("progetto") / "config.toml"
+        opzioni = {}
+    testo = config.read_text(encoding="utf-8")
+    if not con_predefinito:
+        testo = testo.replace(f'colonna_preferenze = "{_DOMANDA}"\n', "")
+    testo = testo.replace(
+        '[classi."2F"]',
+        '[classi."2F"]\ncolonna_preferenze = "Con chi vorresti lavorare?"',
+    )
+    config.write_text(testo, encoding="utf-8")
+    fonti = carica_config("2F", **opzioni)
+    assert fonti.colonna_preferenze == "Con chi vorresti lavorare?"
+    if ambiente == "dev" and con_predefinito:
+        assert carica_config("3A").colonna_preferenze == _DOMANDA
+
+    libro = Workbook()
+    foglio = libro.active
+    foglio.title = fonti.foglio_sondaggio
+    foglio.append([fonti.colonna_rispondente, fonti.colonna_preferenze])
+    scelte = tuple(f"Nome{i} Sintetico" for i in range(1, 6))
+    foglio.append(["Sintetico Nome0", "; ".join(scelte) + ";"])
+    libro.save(fonti.sondaggio)
+    libro.close()
+    risposte = leggi_sondaggio(fonti)
+    assert risposte == [Risposta("Sintetico Nome0", scelte)]
+    studenti = [Studente("Sintetico", f"Nome{i}") for i in range(6)]
+    esito = abbina(studenti, risposte)
+    assert esito.preferenze == Preferenze(
+        unidirezionali=tuple((0, i) for i in range(1, 6))
+    )
+    assert esito.anomalie == ()
+
+
+def test_rifiuta_preferenze_senza_rispondente(progetto):
+    fonti = carica_config("2F")
+    libro = Workbook()
+    foglio = libro.active
+    foglio.title = fonti.foglio_sondaggio
+    foglio.append([fonti.colonna_rispondente, fonti.colonna_preferenze])
+    foglio.append([None, "Nome Sintetico"])
+    libro.save(fonti.sondaggio)
+    libro.close()
+    with pytest.raises(ValueError, match="Risposta non valida alla riga 2"):
+        leggi_sondaggio(fonti)
 
 
 def test_rifiuta_troppi_gruppi(progetto):

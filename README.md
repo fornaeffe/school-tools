@@ -35,7 +35,20 @@ uv run --locked --no-dev gruppi genera 2F 6 --env prod --config $configGruppi --
 
 L’ambiente predefinito è `dev`. Per accedere alla configurazione privata servono entrambe le opzioni `--env prod` e `--config`. Se ometti `[risultati]`, `--salva` usa una sottocartella `risultati` accanto al TOML. Con `--salva` conservi copie contenenti i nominativi, quindi scegli una cartella privata.
 
+Per usare un’intestazione diversa per una classe, aggiungi `colonna_preferenze` nella sua sezione:
+
+```toml
+[classi."2F"]
+etichetta_elenco = "ETICHETTA ESATTA NEL FOGLIO ELENCO"
+sondaggio = "sondaggi/2F.xlsx"
+colonna_preferenze = "Con chi vorresti lavorare?"
+```
+
+Il valore deve coincidere con l’intestazione nel sondaggio. Se manca nella classe, viene usato `[sondaggi].colonna_preferenze`; il valore comune può essere omesso se ogni classe specifica il proprio. La regola vale anche in `dev/config.toml`.
+
 ## Regole di assegnazione
+
+Le preferenze nella cella del sondaggio sono separate da `;` e non hanno un limite numerico nel programma.
 
 Ogni studente dell’elenco entra in un gruppo, anche in assenza di risposta. Le dimensioni differiscono al massimo di uno. Il confronto dei nominativi normalizza maiuscole, spazi e apostrofi tipografici e conserva gli accenti. Una risposta o scelta con un nome assente o ambiguo viene ignorata e segnalata. Gli omonimi rimangono studenti distinti. Se uno studente ha inviato più risposte, vale l’ultima riga del foglio, anche se vuota. Le auto-preferenze e le ripetizioni nella stessa risposta sono scartate.
 

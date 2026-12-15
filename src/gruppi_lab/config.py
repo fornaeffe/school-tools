@@ -131,6 +131,10 @@ def carica_config(
         sondaggio=percorso_sondaggio,
         foglio_sondaggio=sondaggi["foglio"],
         colonna_rispondente=sondaggi["colonna_nome"],
-        colonna_preferenze=sondaggi["colonna_preferenze"],
+        colonna_preferenze=(
+            dati_classe["colonna_preferenze"]
+            if "colonna_preferenze" in dati_classe
+            else sondaggi["colonna_preferenze"]
+        ),
         risultati=risultati,
     )
